@@ -33,8 +33,9 @@ if(NOT Eigen3_FOUND)
         FetchContent_GetProperties(eigen)
         if(NOT eigen_POPULATED)
             FetchContent_Populate(eigen)
-            add_subdirectory("${eigen_SOURCE_DIR}" "${eigen_BINARY_DIR}" EXCLUDE_FROM_ALL)
         endif()
+        # Only Eigen headers are needed; avoid registering Eigen's 900+ CTest targets.
+        set(EIGEN3_INCLUDE_DIR "${eigen_SOURCE_DIR}")
     endif()
 endif()
 
