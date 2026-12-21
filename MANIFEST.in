@@ -1,0 +1,9 @@
+include CMakeLists.txt
+include affinelib.h
+include LICENSE
+include CITATION.cff
+include README.md
+include README.ja.md
+recursive-include include *.h
+recursive-include cmake *.in
+recursive-include python/bindings *.cpp

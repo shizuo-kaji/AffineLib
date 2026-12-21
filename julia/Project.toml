@@ -1,0 +1,16 @@
+name = "AffineLib"
+uuid = "7a8f3b2e-6c41-4d9a-9e15-3b8c5a2d1f40"
+authors = ["Shizuo Kaji <shizuo.kaji@gmail.com>"]
+version = "0.4.0"
+
+[deps]
+LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+
+[compat]
+julia = "1.9"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

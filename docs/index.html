@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AffineLib — Interactive 3D Affine Blending Demo</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1 data-i18n="title">AffineLib — Interactive 3D Affine Transformation Demo</h1>
+        <p class="subtitle" data-i18n="subtitle">
+          Lie-theoretic parametrization of Aff⁺(3) (Kaji &amp; Ochiai, SIAM J. Imaging Sciences, 2016)
+        </p>
+      </div>
+      <div class="header-actions">
+        <button id="langToggle" type="button">日本語 / EN</button>
+        <a href="https://github.com/shizuo-kaji/AffineLib" target="_blank" rel="noopener">
+          <button type="button">GitHub</button>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <nav class="tabs" role="tablist">
+      <button type="button" class="active-tab" data-tab="compare" data-i18n="tabCompare">Blending Comparison</button>
+      <button type="button" data-tab="simplex" data-i18n="tabSimplex">3-Pose Barycentric Blend</button>
+      <button type="button" data-tab="calculator" data-i18n="tabCalc">4×4 Matrix Decomposition</button>
+      <button type="button" data-tab="reference" data-i18n="tabRef">Mathematical Reference</button>
+    </nav>
+
+    <!-- Tab 1: Side-by-side Blending Comparison -->
+    <section id="tab-compare" class="panel active">
+      <div class="card">
+        <div class="controls-bar">
+          <div class="control-group">
+            <label for="presetSelect" data-i18n="presetLabel">Preset:</label>
+            <select id="presetSelect">
+              <option value="large_rot_shear" data-i18n="presetLargeRot">Large Rotation (175°) + Anisotropic Shear</option>
+              <option value="multi_turn_screw" data-i18n="presetMultiTurn">Multi-Turn Screw Motion (540° continuous logSEc)</option>
+              <option value="pure_shear_twist" data-i18n="presetShearTwist">90° Twist + Non-Uniform Stretch</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <button id="playBtn" class="primary" type="button" data-i18n="pauseBtn">Pause</button>
+            <label for="tSlider">t =</label>
+            <input id="tSlider" type="range" min="0" max="1" step="0.005" value="0.5" />
+            <span id="tValue" class="mono">0.500</span>
+          </div>
+          <div class="control-group">
+            <button id="resetCamBtn" type="button" data-i18n="resetCam">Reset View</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-grid">
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <span class="viewport-title"><span class="dot" style="background: var(--sse)"></span><span data-i18n="mSSE">SSE (expSym + expSE)</span></span>
+            <span id="detSSE" class="mono">det = 1.000</span>
+          </div>
+          <canvas id="canvasSSE" class="viewport"></canvas>
+        </div>
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <span class="viewport-title"><span class="dot" style="background: var(--srl)"></span><span data-i18n="mSRL">SRL (expSym + expSO + t)</span></span>
+            <span id="detSRL" class="mono">det = 1.000</span>
+          </div>
+          <canvas id="canvasSRL" class="viewport"></canvas>
+        </div>
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <span class="viewport-title"><span class="dot" style="background: var(--sql)"></span><span data-i18n="mSQL">Polar + Quat (SQL)</span></span>
+            <span id="detSQL" class="mono">det = 1.000</span>
+          </div>
+          <canvas id="canvasSQL" class="viewport"></canvas>
+        </div>
+        <div class="viewport-card">
+          <div class="viewport-header">
+            <span class="viewport-title"><span class="dot" style="background: var(--lin)"></span><span data-i18n="mLIN">Linear Matrix Blend</span></span>
+            <span id="detLIN" class="mono">det = 1.000</span>
+          </div>
+          <canvas id="canvasLIN" class="viewport"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 1rem;">
+        <h2 data-i18n="chartTitle">Volume Ratio det(A(t)) Across t ∈ [0, 1]</h2>
+        <canvas id="detChart" class="chart"></canvas>
+        <div class="legend-row">
+          <span><span class="dot" style="background: var(--sse)"></span> SSE (expSym + expSE)</span>
+          <span><span class="dot" style="background: var(--srl)"></span> SRL (expSym + expSO + linear t)</span>
+          <span><span class="dot" style="background: var(--sql)"></span> SQL (Polar + Quaternion)</span>
+          <span><span class="dot" style="background: var(--lin)"></span> Linear Matrix</span>
+          <span data-i18n="chartHint" style="margin-left: auto;">Click or drag chart to scrub t</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 3-Pose Barycentric Simplex Pad -->
+    <section id="tab-simplex" class="panel">
+      <div class="split-grid">
+        <div class="card">
+          <h2 data-i18n="simplexTitle">Interactive Barycentric Weight Triangle</h2>
+          <p style="font-size: 0.88rem; color: var(--muted); margin-top: 0;" data-i18n="simplexDesc">
+            Click or drag inside the triangle to blend three 3D affine poses M₁, M₂, M₃ with weights (w₁, w₂, w₃), w₁ + w₂ + w₃ = 1.
+          </p>
+          <canvas id="simplexCanvas" class="simplex"></canvas>
+          <div id="simplexWeights" class="mat-out" style="text-align: center; margin-top: 0.75rem;">w₁ = 0.333, w₂ = 0.333, w₃ = 0.334</div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="simplexCompareTitle">3-Pose Result: SSE vs. Linear Blending</h2>
+          <div class="canvas-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+            <div>
+              <div class="viewport-header">
+                <span class="viewport-title"><span class="dot" style="background: var(--sse)"></span>SSE</span>
+                <span id="simplexDetSSE" class="mono">det = 1.000</span>
+              </div>
+              <canvas id="simplexCanvasSSE" class="viewport"></canvas>
+            </div>
+            <div>
+              <div class="viewport-header">
+                <span class="viewport-title"><span class="dot" style="background: var(--lin)"></span>Linear</span>
+                <span id="simplexDetLIN" class="mono">det = 1.000</span>
+              </div>
+              <canvas id="simplexCanvasLIN" class="viewport"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: Custom 4x4 Matrix Calculator & Drag-and-Drop -->
+    <section id="tab-calculator" class="panel">
+      <div class="split-grid">
+        <div class="card">
+          <h2 data-i18n="calcInputTitle">Input 4×4 Affine Matrix M (Column-Vector Convention)</h2>
+          <div id="matrixInputs" class="matrix-grid"></div>
+          <div class="controls-bar" style="margin-top: 0.75rem;">
+            <button id="calcSampleBtn" type="button" data-i18n="loadSample">Load Sample Pose</button>
+            <button id="calcIdBtn" type="button" data-i18n="loadIdentity">Identity</button>
+            <button id="calcComputeBtn" class="primary" type="button" data-i18n="computeBtn">Decompose</button>
+          </div>
+          <div id="calcDropZone" class="drop-zone" data-i18n="dropHint">
+            Drop a JSON file containing a 4×4 matrix (array or {"M": [[...]]}) to decompose client-side
+          </div>
+          <div id="calcError" class="error-banner"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="calcOutputTitle">Kaji–Ochiai Decomposition &amp; 12D Vector Φ(M)</h2>
+          <div class="mono" style="font-weight: 600;">S ∈ Sym⁺(3) (stretch/shear)</div>
+          <div id="outS" class="mat-out"></div>
+          <div class="mono" style="font-weight: 600;">R ∈ SO(3) (rotation)</div>
+          <div id="outR" class="mat-out"></div>
+          <div class="mono" style="font-weight: 600;">log S ∈ Sym(3)</div>
+          <div id="outLogS" class="mat-out"></div>
+          <div class="mono" style="font-weight: 600;">Φ_SSE(M) = [veeSym(log S), ω, v] ∈ ℝ¹²</div>
+          <div id="outVec12" class="mat-out"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Mathematical Reference -->
+    <section id="tab-reference" class="panel">
+      <div class="card">
+        <h2 data-i18n="refSchemeTitle">Parametrization Scheme</h2>
+        <img src="assets/scheme.svg" alt="Kaji-Ochiai affine parametrization scheme diagram" class="scheme-img" />
+      </div>
+      <div class="split-grid">
+        <div class="card">
+          <h2 data-i18n="refMathTitle">Euclidean Parametrization of Aff⁺(3)</h2>
+          <p style="font-size: 0.9rem;" data-i18n="refMathBody">
+            In the column-vector convention, an orientation-preserving affine matrix factors uniquely via polar decomposition into rotation and symmetric positive definite stretch/shear:
+          </p>
+          <div class="eq-block">
+            $$M = \begin{pmatrix} A & t \\ 0 & 1 \end{pmatrix}, \quad A = R S, \quad R \in \mathrm{SO}(3), \quad S \in \mathrm{Sym}^+(3)$$
+          </div>
+          <div class="eq-block">
+            $$\log S = \tfrac{1}{2}\operatorname{logSym}(A^\top A), \quad R = A \operatorname{expSym}(-\log S)$$
+          </div>
+          <div class="eq-block">
+            $$\Phi_{\mathrm{SSE}}(M) = \big(\operatorname{vee}_{\mathrm{Sym}}(\log S),\; \omega,\; v\big) \in \mathbb{R}^{12}$$
+          </div>
+          <p style="font-size: 0.88rem; color: var(--muted);" data-i18n="refDetNote">
+            Because log(det(expSym(log S))) = tr(log S) is linear in the parameter vector, volume distortion interpolates monotonically as det(A(t)) = det(A₀)¹⁻ᵗ det(A₁)ᵗ and never collapses to zero or inverts.
+          </p>
+        </div>
+        <div class="card">
+          <h2 data-i18n="refCiteTitle">Verified Citation &amp; Conventions</h2>
+          <p style="font-size: 0.88rem;">
+            S. Kaji and H. Ochiai, <em>A Concise Parametrization of Affine Transformation</em>,
+            SIAM Journal on Imaging Sciences, Vol. 9, Issue 3, pp. 1355–1373, 2016.
+            <a href="https://doi.org/10.1137/16M1056936" target="_blank" rel="noopener">doi:10.1137/16M1056936</a>
+          </p>
+          <div class="mat-out">@article{KajiOchiai2016,
+  author  = {Kaji, Shizuo and Ochiai, Hiroyuki},
+  title   = {A Concise Parametrization of Affine Transformation},
+  journal = {SIAM Journal on Imaging Sciences},
+  volume  = {9},
+  number  = {3},
+  pages   = {1355--1373},
+  year    = {2016},
+  doi     = {10.1137/16M1056936}
+}</div>
+          <p style="font-size: 0.85rem; color: var(--muted);">
+            <strong>Conventions:</strong> Python, Julia, JavaScript/TypeScript, and C++ <code>AffineLib::Col</code> default to column-vector action (<code>p' = Mp</code>). Legacy C++ <code>AffineLib</code> defaults to row-vector action (<code>p' = pM</code>) for backward compatibility with Maya deformers.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>AffineLib v0.4.0 · MIT License · <a href="https://github.com/shizuo-kaji/AffineLib">github.com/shizuo-kaji/AffineLib</a></span>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

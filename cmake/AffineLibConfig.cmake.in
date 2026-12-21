@@ -1,0 +1,21 @@
+@PACKAGE_INIT@
+
+find_package(Eigen3 QUIET NO_MODULE)
+if(NOT Eigen3_FOUND)
+    find_path(_AFFINELIB_EIGEN3_DIR Eigen/Dense HINTS
+        "$ENV{EIGEN3_INCLUDE_DIR}"
+        "$ENV{CONDA_PREFIX}/Library/include/eigen3"
+        "$ENV{CONDA_PREFIX}/include/eigen3"
+        "/opt/homebrew/include/eigen3"
+        "/usr/local/include/eigen3"
+        "/usr/include/eigen3"
+    )
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/AffineLibTargets.cmake")
+if(TARGET Eigen3::Eigen)
+    target_link_libraries(AffineLib::AffineLib INTERFACE Eigen3::Eigen)
+elseif(_AFFINELIB_EIGEN3_DIR)
+    target_include_directories(AffineLib::AffineLib INTERFACE "${_AFFINELIB_EIGEN3_DIR}")
+endif()
+check_required_components(AffineLib)

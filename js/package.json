@@ -1,0 +1,18 @@
+{
+  "name": "affinelib",
+  "version": "0.4.0",
+  "description": "Zero-dependency ES2022 library for 3D affine transformations (Kaji & Ochiai 2016).",
+  "type": "module",
+  "main": "./affinelib.js",
+  "types": "./affinelib.d.ts",
+  "exports": {
+    ".": {
+      "types": "./affinelib.d.ts",
+      "default": "./affinelib.js"
+    }
+  },
+  "scripts": {
+    "test": "node --test ../tests/js/affinelib.test.mjs"
+  },
+  "license": "MIT"
+}

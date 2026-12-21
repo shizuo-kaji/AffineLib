@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "affinelib"
+version = "0.4.0"
+description = "Lie-theoretic parametrization, fast exp/log, polar decomposition, and blending for 3D affine transformations"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Shizuo Kaji", email = "shizuo.kaji@gmail.com" },
+]
+keywords = ["affine transformation", "Lie group", "SE(3)", "SO(3)", "polar decomposition", "blending", "skinning", "PyTorch"]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.22",
+]
+
+[project.urls]
+Homepage = "https://shizuo-kaji.github.io/AffineLib/"
+Repository = "https://github.com/shizuo-kaji/AffineLib"
+Issues = "https://github.com/shizuo-kaji/AffineLib/issues"
+
+[project.optional-dependencies]
+torch = ["torch>=2.0"]
+cpp = ["cmake>=3.26", "nanobind>=2.0"]
+dev = ["pytest>=7.0", "scipy>=1.10"]
+
+[tool.setuptools]
+package-dir = { "" = "python" }
+zip-safe = false
+
+[tool.setuptools.packages.find]
+where = ["python"]
+include = ["affinelib*"]

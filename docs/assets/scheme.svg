@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 250" font-family="Inter, 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2c4a6e"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="250" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+
+  <!-- Box 1: Aff+(3) -->
+  <rect x="28" y="64" width="168" height="104" rx="6" fill="#ffffff" stroke="#2c4a6e" stroke-width="1.6"/>
+  <text x="112" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">M ∈ Aff⁺(3)</text>
+  <text x="112" y="114" text-anchor="middle" font-size="11.5" fill="#475569">A ∈ GL⁺(3), t ∈ ℝ³</text>
+  <text x="112" y="136" text-anchor="middle" font-size="11" fill="#64748b">col: M = [A t; 0 1]</text>
+  <text x="112" y="153" text-anchor="middle" font-size="11" fill="#64748b">row: Mᵀ (Maya legacy)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="196" y1="100" x2="256" y2="100" stroke="#2c4a6e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="226" y="90" text-anchor="middle" font-size="11" font-weight="600" fill="#2c4a6e">polar</text>
+
+  <!-- Box 2: Polar decomposition -->
+  <rect x="258" y="42" width="192" height="148" rx="6" fill="#ffffff" stroke="#2c4a6e" stroke-width="1.6"/>
+  <text x="354" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Polar + Rigid Split</text>
+  <rect x="274" y="82" width="160" height="40" rx="4" fill="#eff6ff" stroke="#93c5fd" stroke-width="1"/>
+  <text x="354" y="100" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1e3a8a">log S = ½ logSym(AᵀA)</text>
+  <text x="354" y="114" text-anchor="middle" font-size="10.5" fill="#3b82f6">S ∈ Sym⁺(3) (shear/stretch)</text>
+
+  <rect x="274" y="132" width="160" height="44" rx="4" fill="#f0fdf4" stroke="#86efac" stroke-width="1"/>
+  <text x="354" y="150" text-anchor="middle" font-size="11.5" font-weight="600" fill="#14532d">R = A · expSym(−log S)</text>
+  <text x="354" y="166" text-anchor="middle" font-size="10.5" fill="#15803d">SE = (R, t) ∈ SE(3)</text>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="450" y1="100" x2="510" y2="100" stroke="#2c4a6e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="480" y="90" text-anchor="middle" font-size="11" font-weight="600" fill="#2c4a6e">logSEc</text>
+
+  <!-- Box 3: R^12 -->
+  <rect x="512" y="54" width="182" height="124" rx="6" fill="#ffffff" stroke="#2c4a6e" stroke-width="1.6"/>
+  <text x="603" y="80" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Φ(M) ∈ ℝ¹²</text>
+  <text x="603" y="102" text-anchor="middle" font-size="11" fill="#1e3a8a">veeSym(log S) ∈ ℝ⁶</text>
+  <text x="603" y="121" text-anchor="middle" font-size="11" fill="#14532d">ω = veeSO(X) ∈ ℝ³</text>
+  <text x="603" y="140" text-anchor="middle" font-size="11" fill="#14532d">v ∈ ℝ³ (screw / linear)</text>
+  <line x1="532" y1="150" x2="674" y2="150" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="603" y="166" text-anchor="middle" font-size="10.5" fill="#64748b">Linear blend: Σ wᵢ Φ(Mᵢ)</text>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="694" y1="100" x2="742" y2="100" stroke="#2c4a6e" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <text x="718" y="90" text-anchor="middle" font-size="11" font-weight="600" fill="#2c4a6e">Φ⁻¹</text>
+
+  <!-- Box 4: Reconstructed -->
+  <rect x="744" y="64" width="148" height="104" rx="6" fill="#ffffff" stroke="#2c4a6e" stroke-width="1.6"/>
+  <text x="818" y="94" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">M_blend</text>
+  <text x="818" y="116" text-anchor="middle" font-size="11" fill="#475569">expSE(X, v) · expSym(log S)</text>
+  <text x="818" y="138" text-anchor="middle" font-size="10.5" fill="#15803d">det &gt; 0 always</text>
+  <text x="818" y="154" text-anchor="middle" font-size="10.5" fill="#64748b">log det = Σ wᵢ log det</text>
+
+  <!-- Bottom return line: Implementations -->
+  <line x1="112" y1="205" x2="818" y2="205" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3"/>
+  <text x="460" y="226" text-anchor="middle" font-size="11.5" fill="#475569">
+    Identical Golden-Verified Backends:   C++17 / Eigen3   ·   Python (NumPy · PyTorch autograd · nanobind)   ·   Julia   ·   ES2022 JS / TypeScript
+  </text>
+</svg>

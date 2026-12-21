@@ -1,0 +1,49 @@
+# Build artifacts
+build*/
+dist/
+*.egg-info/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+Testing/
+build.ninja
+.ninja_deps
+.ninja_log
+*.obj
+*.o
+*.a
+*.lib
+*.exp
+*.dll
+*.pyd
+*.so
+*.dylib
+*.pdb
+*.ilk
+*.idb
+*.exe
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / Web
+node_modules/
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+.vs/
+.vscode/
+.claude/
+.codex/
+*.suo
+*.user
+*.vcxproj.user
