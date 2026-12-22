@@ -17,7 +17,7 @@ All implementations are cross-verified against the same SciPy-generated golden r
 |---|---|---|---|
 | **C++17** | `include/AffineLib/affinelib.h` (root `affinelib.h` forwards) | Eigen 3 (header-only) | ODR-safe, `Scalar`-templated (`double`/`float`), both `AffineLib` (row) and `AffineLib::Col` (col), CMake package |
 | **Python (NumPy)** | `python/affinelib/` | `numpy` | Batched elementwise ops over `(..., 3, 3)` / `(..., 4, 4)` and batched `lerp_aff`; `blend_aff` takes `(N, 4, 4)` and `(N,)` |
-| **Python (PyTorch)** | `python/affinelib/torch.py` | `torch` | Fully `autograd`-safe (`gradcheck` passes at repeated eigenvalues, $\theta=0$, pure translations, and `consistent_rotation=True` default) |
+| **Python (PyTorch)** | `python/affinelib/torch.py` | `torch` | `autograd`-safe, zero-host-sync, cuSOLVER-free GPU backend (closed-form 3×3 spectral / cofactor Higham), batched 5-mode `blend_aff` & `frechet_so`/`frechet_sym`, fused `deform_points` (dense/sparse weights, optional 3×3 linear blocks via `return_linear=True`) |
 | **Python (C++ `nanobind`)** | `python/bindings/affinelib_nb.cpp` | C++17 + Eigen 3 + `nanobind` | Optional compiled extension (`affinelib._cpp`) with fast batch loops |
 | **Julia** | `julia/` (`AffineLib.jl`) | stdlib `LinearAlgebra` only | Generic over `T <: Real` (`Float64`, `Float32`, `BigFloat`, `ForwardDiff.Dual`) via 3×3 Jacobi fallback |
 | **JavaScript / TypeScript** | `js/affinelib.js`, `js/affinelib.d.ts` | Zero dependencies (ES2022) | Flat column-major helpers for WebGL / Three.js `Matrix4.elements` interop |
@@ -75,12 +75,18 @@ M1 = al.pad(al.exp_so(al.hat_so([0.0, 0.0, 2.5])) @ np.diag([1.6, 0.7, 1.1]), [1
 mid = al.lerp_aff(M0, M1, 0.5, mode="sse")     # shape (4, 4)
 v12 = al.parametrise_aff(M1, mode="sse")       # shape (12,)
 
-# Differentiable PyTorch backend
+# Differentiable, zero-sync GPU PyTorch backend
 import torch
 import affinelib.torch as alt
 w = torch.tensor([0.3, 0.7], dtype=torch.float64, requires_grad=True)
-M_b = alt.blend_aff(torch.tensor(np.stack([M0, M1])), w, mode="sse")
+Ms = torch.tensor(np.stack([M0, M1]))
+M_b = alt.blend_aff(Ms, w, mode="sse")
 M_b.sum().backward()
+
+# Fused skinning / deformation (dense or sparse COO/CSR weights; zero (V, 4, 4) alloc)
+pts = torch.randn(10000, 3, dtype=torch.float64)
+W = torch.softmax(torch.randn(10000, 2, dtype=torch.float64), dim=-1)
+pts_def, A_def = alt.deform_points(pts, W, Ms, mode="sse", return_linear=True)
 ```
 
 ### Julia (`AffineLib.jl`)

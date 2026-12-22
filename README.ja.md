@@ -17,7 +17,7 @@
 |---|---|---|---|
 | **C++17** | `include/AffineLib/affinelib.h`（ルート `affinelib.h` から転送） | Eigen 3（ヘッダオンリー） | ODR 安全、`Scalar` テンプレート（`double`/`float`）、行規約 `AffineLib` と列規約 `AffineLib::Col` を両方提供 |
 | **Python (NumPy)** | `python/affinelib/` | `numpy` | 任意のバッチ次元 `(..., 3, 3)` / `(..., 4, 4)` にベクトル化対応 |
-| **Python (PyTorch)** | `python/affinelib/torch.py` | `torch` | `autograd` 完全対応（重固有値・$\theta=0$・純平行移動でも `gradcheck` 通過） |
+| **Python (PyTorch)** | `python/affinelib/torch.py` | `torch` | `autograd` 完全対応、GPU 同期レス・cuSOLVER レス（閉形式 3×3 スペクトル／余因子 Higham）、5 モード一括 `blend_aff`・`frechet_so`/`frechet_sym`、融合 `deform_points`（密・疎重み、`return_linear=True` で 3DGS／法線用 3×3 行列出力） |
 | **Python (C++ `nanobind`)** | `python/bindings/affinelib_nb.cpp` | C++17 + Eigen 3 + `nanobind` | 任意の高速 C++ バインディング `affinelib._cpp`（バッチループ付き） |
 | **Julia** | `julia/` (`AffineLib.jl`) | 標準ライブラリ `LinearAlgebra` のみ | 汎用 `T <: Real` 対応（3×3 Jacobi フォールバックにより `BigFloat` / `ForwardDiff.Dual` 対応） |
 | **JavaScript / TypeScript** | `js/affinelib.js`, `js/affinelib.d.ts` | 依存ゼロ（ES2022） | WebGL / Three.js `Matrix4.elements` 用の列優先フラット配列変換ヘルパー付き |
