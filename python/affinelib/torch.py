@@ -59,6 +59,11 @@ def _is_compiling() -> bool:
     return hasattr(torch, "compiler") and torch.compiler.is_compiling()
 
 
+def _maybe_jit_script(fn):
+    script = getattr(torch.jit, "script", None)
+    return script(fn) if callable(script) else fn
+
+
 def _should_check_valid(x: Tensor, check_valid: bool | None) -> bool:
     """Return True if eager host-side domain checks (`.item()`) should run.
 
@@ -66,7 +71,8 @@ def _should_check_valid(x: Tensor, check_valid: bool | None) -> bool:
     so GPU execution never incurs host-device stream synchronizations unless
     explicitly requested with `check_valid=True`.
     """
-    if torch.jit.is_scripting() or _is_compiling():
+    is_scripting = getattr(torch.jit, "is_scripting", None)
+    if (callable(is_scripting) and is_scripting()) or _is_compiling():
         return False
     if x.device.type == "cuda" and torch.cuda.is_current_stream_capturing():
         return False
@@ -785,8 +791,8 @@ def _sym_log_6_impl(
     return o00, o11, o22, o01, o02, o12
 
 
-_sym_exp_6_jit = torch.jit.script(_sym_exp_6_impl)
-_sym_log_6_jit = torch.jit.script(_sym_log_6_impl)
+_sym_exp_6_jit = _maybe_jit_script(_sym_exp_6_impl)
+_sym_log_6_jit = _maybe_jit_script(_sym_log_6_impl)
 
 
 def _sym_exp_6(
@@ -1550,7 +1556,7 @@ def _deform_apply_col_impl(
     return p_out, torch.stack([ar0, ar1, ar2], dim=-2)
 
 
-_deform_apply_col_jit = torch.jit.script(_deform_apply_col_impl)
+_deform_apply_col_jit = _maybe_jit_script(_deform_apply_col_impl)
 
 
 def deform_points(
