@@ -159,8 +159,8 @@ def test_lerp_and_errors() -> None:
         al.pad(np.eye(3), [0, 0, 0], convention="invalid")  # type: ignore[arg-type]
 
 
-def test_peer_review_regressions() -> None:
-    # F2: 2*pi*k perpendicular translation preservation & endpoint reproduction
+def test_numerical_invariant_regressions() -> None:
+    # 2*pi*k perpendicular translation preservation & endpoint reproduction
     T_x = al.pad(np.eye(3), [1.0, 0.0, 0.0])
     P_2pi = al.pad(al.hat_so([0.0, 0.0, 2.0 * math.pi]), [0.0, 0.0, 0.0], br=0.0)
     np.testing.assert_allclose(al.exp_se(al.log_sec(T_x, P_2pi)), T_x, atol=1e-12)
@@ -170,18 +170,18 @@ def test_peer_review_regressions() -> None:
     RzM170 = al.pad(al.exp_so(al.hat_so([0.0, 0.0, math.radians(-170.0)])), [0.0, 0.0, 0.0])
     np.testing.assert_allclose(al.blend_aff([Rz170, RzM170, T_x], [0.0, 0.0, 1.0], mode="sse"), T_x, atol=1e-12)
 
-    # F3: exact half-turn row/col duality across ALL modes
+    # Exact half-turn row/col duality across ALL modes
     for mode in ("sse", "srl", "frechet_srl", "quat_linear", "linear"):
         B_col = al.blend_aff([np.eye(4), H], [0.5, 0.5], mode=mode, convention="col")
         B_row = al.blend_aff([np.eye(4), H.T], [0.5, 0.5], mode=mode, convention="row")
         np.testing.assert_allclose(B_col, B_row.T, atol=1e-12)
 
-    # F4: tie-break parity (+90 -> -90)
+    # Tie-break parity (+90 -> -90)
     RzP90 = al.pad(al.exp_so(al.hat_so([0.0, 0.0, 0.5 * math.pi])), [0.0, 0.0, 0.0])
     RzM90 = al.pad(al.exp_so(al.hat_so([0.0, 0.0, -0.5 * math.pi])), [0.0, 0.0, 0.0])
     np.testing.assert_allclose(al.lerp_aff(RzP90, RzM90, 0.5, mode="srl")[:3, :3], np.eye(3), atol=1e-12)
 
-    # F7, F8, F22, F24: extreme eigenvalues, wide expSym, beta_tay signs, float32 scaling
+    # Extreme eigenvalues, wide expSym, beta_tay signs, float32 scaling
     np.testing.assert_allclose(al.log_sym(np.diag([1e-18, 1.0, 1.0])), np.diag([math.log(1e-18), 0.0, 0.0]), atol=1e-12)
     S_p, _ = al.polar(np.diag([1e-8, 1.0, 1.0]), method="param")
     np.testing.assert_allclose(S_p[0, 0], 1e-8, atol=1e-16)
@@ -200,7 +200,7 @@ def test_peer_review_regressions() -> None:
     assert np.all(np.isfinite(logS_f32))
     np.testing.assert_allclose(R_f32, np.eye(3), atol=1e-5)
 
-    # F9, F10: float32 exp_se & log_so near pi
+    # float32 exp_se & log_so near pi
     xi_f32 = al.pad(al.hat_so(np.array([0.0, 0.0, 2e-4], dtype=np.float32)), np.array([1.0, 0.0, 0.0], dtype=np.float32), br=0.0)
     SE_f32 = al.exp_se(xi_f32)
     np.testing.assert_allclose(SE_f32[1, 3], 1e-4, rtol=1e-2)
@@ -208,7 +208,7 @@ def test_peer_review_regressions() -> None:
     R_pi_f32 = al.exp_so(al.hat_so((math.pi - 2e-5) * n_ax)).astype(np.float32)
     assert np.linalg.norm(al.exp_so(al.log_so(R_pi_f32)) - R_pi_f32) < 1e-5
 
-    # F11, F12, F13: frechetSym 2-cycle, weight norm, zero-weight SO(3), orthogonal quat invariance
+    # frechetSym 2-cycle, weight norm, zero-weight SO(3), orthogonal quat invariance
     Rz60 = al.exp_so(al.hat_so([0.0, 0.0, math.pi / 3.0]))
     S24 = np.diag([24.0, 1.0 / 24.0, 1.0])
     Z24 = al.frechet_sym([S24, Rz60 @ S24 @ Rz60.T, Rz60.T @ S24 @ Rz60], [1 / 3, 1 / 3, 1 / 3], max_step=40)
@@ -223,7 +223,7 @@ def test_peer_review_regressions() -> None:
     qX = np.array([1.0, 0.0, 0.0, 0.0])
     np.testing.assert_allclose(al.blend_quat([qI, qX, qX], [0.4, 0.3, 0.3]), al.blend_quat([qI, qX, -qX], [0.4, 0.3, 0.3]), atol=1e-13)
 
-    # F21: batched lerp_aff & mismatched blend_aff validation
+    # Batched lerp_aff & mismatched blend_aff validation
     M0s = np.stack([np.eye(4)] * 3, axis=0)
     M1s = np.stack([T_x, Rz170, RzM170], axis=0)
     assert al.lerp_aff(M0s, M1s, 0.5, mode="sse").shape == (3, 4, 4)

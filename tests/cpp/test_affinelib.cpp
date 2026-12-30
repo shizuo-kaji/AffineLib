@@ -503,111 +503,111 @@ void runUnitAndRegressionTests() {
         check_mat_near(Col::lerpAff(M1_col, M2_col, 1.0), M2_col, 1e-12, "lerpAff t=1");
     }
 
-    // 10. Adversarial peer-review regression suite (Codex F1-F24, Claude F1-F10)
+    // 10. Edge-case and numerical invariant regression suite
     {
-        // F1: runtime length validation (must throw, not assert/UB, even in Release)
+        // Runtime length validation (must throw, not assert/UB, even in Release)
         bool threw = false;
         try { (void)blendAff({Matrix4d::Identity()}, {}); } catch (const std::invalid_argument&) { threw = true; }
-        check_true(threw, "F1 blendAff length mismatch throws");
+        check_true(threw, "blendAff length mismatch throws");
         threw = false;
         try { (void)blendQuat({Vector4d(0, 0, 0, 1)}, {}); } catch (const std::invalid_argument&) { threw = true; }
-        check_true(threw, "F1 blendQuat length mismatch throws");
+        check_true(threw, "blendQuat length mismatch throws");
         threw = false;
         try { (void)frechetSO<double>({Matrix3d::Identity()}, {}); } catch (const std::invalid_argument&) { threw = true; }
-        check_true(threw, "F1 frechetSO length mismatch throws");
+        check_true(threw, "frechetSO length mismatch throws");
         threw = false;
         try { (void)frechetSym<double>({Matrix3d::Identity()}, {}); } catch (const std::invalid_argument&) { threw = true; }
-        check_true(threw, "F1 frechetSym length mismatch throws");
+        check_true(threw, "frechetSym length mismatch throws");
 
-        // F6: det <= 0 runtime domain_error in Release
+        // det <= 0 runtime domain_error in Release
         Matrix3d logS_tmp, R_tmp;
         threw = false;
         try { Col::parametriseGL(Vector3d(-1.0, 1.0, 1.0).asDiagonal().toDenseMatrix(), logS_tmp, R_tmp); }
         catch (const std::domain_error&) { threw = true; }
-        check_true(threw, "F6 parametriseGL det<0 throws");
+        check_true(threw, "parametriseGL det<0 throws");
         threw = false;
         try { (void)logSym(Matrix3d(-Matrix3d::Identity())); }
         catch (const std::domain_error&) { threw = true; }
-        check_true(threw, "F6 logSym non-SPD throws");
+        check_true(threw, "logSym non-SPD throws");
 
-        // F2: 2*pi*k perpendicular translation preservation & endpoint reproduction
+        // 2*pi*k perpendicular translation preservation & endpoint reproduction
         const Matrix4d T_x = Col::pad(Matrix3d::Identity(), Vector3d(1.0, 0.0, 0.0), 1.0);
         const Matrix4d P_2piz = Col::pad(hatSO<double>(Vector3d(0.0, 0.0, TWO_PI)), Vector3d::Zero(), 0.0);
-        check_mat_near(Col::expSE(Col::logSEc(T_x, P_2piz)), T_x, 1e-12, "F2 logSEc 2pi perp trans");
+        check_mat_near(Col::expSE(Col::logSEc(T_x, P_2piz)), T_x, 1e-12, "logSEc 2pi perp trans");
         const Matrix4d H = Vector4d(-1.0, -1.0, 1.0, 1.0).asDiagonal().toDenseMatrix();
-        check_mat_near(Col::lerpAff(H, T_x, 1.0, BlendMode::SSE), T_x, 1e-12, "F2 lerpAff(H, Tx, 1.0)");
+        check_mat_near(Col::lerpAff(H, T_x, 1.0, BlendMode::SSE), T_x, 1e-12, "lerpAff(H, Tx, 1.0)");
         const Matrix4d Rz170 = Col::pad(expSO<double>(hatSO<double>(Vector3d(0, 0, 170.0 * PI / 180.0))), Vector3d::Zero(), 1.0);
         const Matrix4d RzM170 = Col::pad(expSO<double>(hatSO<double>(Vector3d(0, 0, -170.0 * PI / 180.0))), Vector3d::Zero(), 1.0);
-        check_mat_near(Col::blendAff({Rz170, RzM170, T_x}, {0.0, 0.0, 1.0}, BlendMode::SSE), T_x, 1e-12, "F2 blend endpoint Tx");
+        check_mat_near(Col::blendAff({Rz170, RzM170, T_x}, {0.0, 0.0, 1.0}, BlendMode::SSE), T_x, 1e-12, "blend endpoint Tx");
 
-        // F3: exact half-turn Row/Col transpose duality across ALL modes
+        // Exact half-turn Row/Col transpose duality across ALL modes
         for (BlendMode mode : {BlendMode::SSE, BlendMode::SRL, BlendMode::FrechetSRL, BlendMode::QuatLinear, BlendMode::Linear}) {
             const Matrix4d B_col = Col::blendAff({Matrix4d::Identity(), H}, {0.5, 0.5}, mode, true);
             const Matrix4d B_row = blendAff({Matrix4d::Identity(), H.transpose().eval()}, {0.5, 0.5}, mode, true);
-            check_mat_near(B_col, B_row.transpose(), 1e-12, "F3 half-turn duality mode=" + std::to_string(static_cast<int>(mode)));
+            check_mat_near(B_col, B_row.transpose(), 1e-12, "half-turn duality mode=" + std::to_string(static_cast<int>(mode)));
         }
 
-        // F4: half-integer tie-break (+90 to -90 around z)
+        // Half-integer tie-break (+90 to -90 around z)
         const Matrix3d RzP90 = expSO<double>(hatSO<double>(Vector3d(0, 0, 0.5 * PI)));
         const Matrix3d RzM90 = expSO<double>(hatSO<double>(Vector3d(0, 0, -0.5 * PI)));
         const Matrix3d mid_srl = Col::linearPart(Col::lerpAff(Col::pad(RzP90, Vector3d::Zero()), Col::pad(RzM90, Vector3d::Zero()), 0.5, BlendMode::SRL));
-        check_mat_near(mid_srl, Matrix3d::Identity(), 1e-12, "F4 tie-break +90 to -90 -> I");
+        check_mat_near(mid_srl, Matrix3d::Identity(), 1e-12, "tie-break +90 to -90 -> I");
 
-        // F7, F8, F22, F24: extreme eigenvalues, wide expSym, beta_tay signs, uniform scale
+        // Extreme eigenvalues, wide expSym, beta_tay signs, uniform scale
         const Matrix3d S_ext = Vector3d(1e-18, 1.0, 1.0).asDiagonal();
         const Matrix3d L_ext = logSym(S_ext);
-        check_true(L_ext.allFinite(), "F7 logSym(diag(1e-18,1,1)) finite");
-        check_mat_near(L_ext, Vector3d(std::log(1e-18), 0.0, 0.0).asDiagonal().toDenseMatrix(), 1e-12, "F7 logSym(diag(1e-18,1,1))");
+        check_true(L_ext.allFinite(), "logSym(diag(1e-18,1,1)) finite");
+        check_mat_near(L_ext, Vector3d(std::log(1e-18), 0.0, 0.0).asDiagonal().toDenseMatrix(), 1e-12, "logSym(diag(1e-18,1,1))");
 
         Matrix3d Sp, Rp;
         Col::polarByParam(Vector3d(1e-8, 1.0, 1.0).asDiagonal().toDenseMatrix(), Sp, Rp);
-        check_near(Sp(0, 0), 1e-8, 1e-16, "F7 polar(diag(1e-8,1,1)) positive");
+        check_near(Sp(0, 0), 1e-8, 1e-16, "polar(diag(1e-8,1,1)) positive");
 
         const Matrix3d E_neg40 = expSym(Vector3d(-40.0, 0.0, 0.0).asDiagonal().toDenseMatrix());
-        check_true(E_neg40(0, 0) > 0.0, "F8 expSym(-40,0,0) positive");
-        check_near(E_neg40(0, 0), std::exp(-40.0), 1e-30, "F8 expSym(-40,0,0) value");
+        check_true(E_neg40(0, 0) > 0.0, "expSym(-40,0,0) positive");
+        check_near(E_neg40(0, 0), std::exp(-40.0), 1e-30, "expSym(-40,0,0) value");
 
         const Matrix3d E_wide = expSym(Vector3d(-400.0, -400.0, 400.0).asDiagonal().toDenseMatrix());
-        check_true(E_wide.allFinite() && E_wide(0, 0) > 0.0, "F8 expSym(-400,-400,400) finite");
+        check_true(E_wide.allFinite() && E_wide(0, 0) > 0.0, "expSym(-400,-400,400) finite");
 
         const Matrix3d S_coal = Vector3d(1.0 - 4.9e-5, 1.0, 1.0 + 4.9e-5).asDiagonal();
         const Matrix3d L_coal_exp = Vector3d(std::log(1.0 - 4.9e-5), 0.0, std::log(1.0 + 4.9e-5)).asDiagonal();
-        check_mat_near(logSym(S_coal), L_coal_exp, 1e-14, "F22 logSym beta_tay signs");
+        check_mat_near(logSym(S_coal), L_coal_exp, 1e-14, "logSym beta_tay signs");
 
         Matrix3d S_tiny, R_tiny;
         Col::polarHigham(Matrix3d(1e-80 * Matrix3d::Identity()), S_tiny, R_tiny);
-        check_mat_near(R_tiny, Matrix3d::Identity(), 1e-12, "F24 polarHigham 1e-80*I");
+        check_mat_near(R_tiny, Matrix3d::Identity(), 1e-12, "polarHigham 1e-80*I");
         MatrixXf Snf, Rnf;
         polarN(MatrixXf(1e-7f * MatrixXf::Identity(3, 3)), Snf, Rnf);
-        check_mat_near(Rnf.cast<double>(), Matrix3d::Identity(), 1e-5, "F24 polarN 1e-7f*I");
+        check_mat_near(Rnf.cast<double>(), Matrix3d::Identity(), 1e-5, "polarN 1e-7f*I");
 
-        // F11 & F12: frechetSym 2-cycle counterexample & weight normalization & zero-weight SO(3)
+        // frechetSym 2-cycle counterexample & weight normalization & zero-weight SO(3)
         const Matrix3d Rz60 = expSO<double>(hatSO<double>(Vector3d(0, 0, PI / 3.0)));
         const Matrix3d S24 = Vector3d(24.0, 1.0 / 24.0, 1.0).asDiagonal();
         const Matrix3d Z24 = frechetSym<double>({S24, Rz60 * S24 * Rz60.transpose(), Rz60.transpose() * S24 * Rz60},
                                                 {1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0}, 40, true);
-        check_mat_near(Z24, Matrix3d::Identity(), 1e-11, "F11 frechetSym diag(24,1/24,1) -> I");
+        check_mat_near(Z24, Matrix3d::Identity(), 1e-11, "frechetSym diag(24,1/24,1) -> I");
 
         const Matrix3d Z2 = frechetSym<double>({Matrix3d::Identity(), 4.0 * Matrix3d::Identity()}, {1.0, 1.0}, 30, false);
-        check_mat_near(Z2, 2.0 * Matrix3d::Identity(), 1e-12, "F12 frechetSym unnormalized weights");
+        check_mat_near(Z2, 2.0 * Matrix3d::Identity(), 1e-12, "frechetSym unnormalized weights");
 
         const Matrix3d Rz170m = expSO<double>(hatSO<double>(Vector3d(0, 0, 170.0 * PI / 180.0)));
         const Matrix3d RzM170m = expSO<double>(hatSO<double>(Vector3d(0, 0, -170.0 * PI / 180.0)));
         const Matrix3d Zso = frechetSO<double>({Matrix3d::Identity(), Rz170m, RzM170m}, {0.0, 0.5, 0.5}, 30, true);
-        check_mat_near(Zso, Vector3d(-1.0, -1.0, 1.0).asDiagonal().toDenseMatrix(), 1e-11, "F12 frechetSO zero-weight I");
+        check_mat_near(Zso, Vector3d(-1.0, -1.0, 1.0).asDiagonal().toDenseMatrix(), 1e-11, "frechetSO zero-weight I");
 
-        // F13: orthogonal quaternion sign invariance
+        // Orthogonal quaternion sign invariance
         const Vector4d qI(0, 0, 0, 1), qX(1, 0, 0, 0);
         const Vector4d qb1 = blendQuat({qI, qX, qX}, {0.4, 0.3, 0.3});
         const Vector4d qb2 = blendQuat({qI, qX, -qX}, {0.4, 0.3, 0.3});
-        check_mat_near(qb1, qb2, 1e-13, "F13 blendQuat orthogonal sign invariance");
+        check_mat_near(qb1, qb2, 1e-13, "blendQuat orthogonal sign invariance");
 
-        // F19: unevaluated Eigen expression forwarding for double legacy signatures
+        // Unevaluated Eigen expression forwarding for double legacy signatures
         Vector3d lam_expr;
         const Matrix3d A_expr = expSO<double>(hatSO<double>(Vector3d(0.2, -0.3, 0.4))) * Vector3d(1.2, 0.9, 1.4).asDiagonal();
-        check_true(logSym(A_expr * A_expr.transpose(), lam_expr).allFinite(), "F19 logSym(expr, lam)");
+        check_true(logSym(A_expr * A_expr.transpose(), lam_expr).allFinite(), "logSym(expr, lam)");
         const Matrix4d M_expr = Col::pad(A_expr, Vector3d(1, 2, 3));
-        check_true(transPart(M_expr * M_expr).allFinite(), "F19 transPart(expr)");
+        check_true(transPart(M_expr * M_expr).allFinite(), "transPart(expr)");
     }
 }
 

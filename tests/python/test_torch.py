@@ -285,7 +285,7 @@ def test_torch_edge_cases_and_validation() -> None:
         L_ext.sum().backward()
         assert torch.isfinite(S_ext.grad).all()
 
-    # F2 float32 single-tiny with r >= 0
+    # float32 single-tiny with r >= 0
     for ext32, tol32 in (([1e-7, 1.0, 2.0], 1e-4), ([1e-4, 1.0, 2.0], 1e-4)):
         S32 = torch.diag(torch.tensor(ext32, dtype=torch.float32))
         L32 = alt.log_sym(S32)
@@ -295,7 +295,7 @@ def test_torch_edge_cases_and_validation() -> None:
             atol=tol32,
         )
 
-    # F4: Trace-normalized Sylvester SPD check handles tiny and huge valid scales
+    # Trace-normalized Sylvester SPD check handles tiny and huge valid scales
     P_rot = torch.tensor([[0.8, -0.6, 0.0], [0.6, 0.8, 0.0], [0.0, 0.0, 1.0]], dtype=torch.float64)
     for dtype, scale in (
         (torch.float32, 1e-16),
@@ -311,13 +311,13 @@ def test_torch_edge_cases_and_validation() -> None:
         assert torch.isfinite(L_sc).all()
         assert torch.allclose(L_sc, L_ref, rtol=1e-4 if dtype == torch.float32 else 1e-12, atol=1e-4 if dtype == torch.float32 else 1e-12)
 
-    # F5: float16 / bfloat16 upcast cleanly without Inf/NaN
+    # float16 / bfloat16 upcast cleanly without Inf/NaN
     for htype in (torch.float16, torch.bfloat16):
         S_h = torch.diag(torch.tensor([0.5, 1.0, 2.0], dtype=htype))
         assert torch.isfinite(alt.log_sym(S_h)).all() and alt.log_sym(S_h).dtype == htype
         assert torch.isfinite(alt.exp_sym(alt.log_sym(S_h))).all() and alt.exp_sym(alt.log_sym(S_h)).dtype == htype
 
-    # F6: complement_identity=False with zero weight sum masks to NaN when check_valid=False
+    # complement_identity=False with zero weight sum masks to NaN when check_valid=False
     Rs_z = torch.eye(3, dtype=torch.float64).expand(2, 3, 3).clone()
     w_z = torch.tensor([0.5, -0.5], dtype=torch.float64)
     assert torch.isnan(alt.frechet_so(Rs_z, w_z, complement_identity=False, check_valid=False)).all()
@@ -325,7 +325,7 @@ def test_torch_edge_cases_and_validation() -> None:
     with pytest.raises(ValueError):
         alt.frechet_so(Rs_z, w_z, complement_identity=False, check_valid=True)
 
-    # F3: README deform_points example runs cleanly as documented
+    # README deform_points example runs cleanly as documented
     pts_rm = torch.randn(32, 3, dtype=torch.float64)
     W_rm = torch.softmax(torch.randn(32, 2, dtype=torch.float64), dim=-1)
     p_rm, A_rm = alt.deform_points(pts_rm, W_rm, torch.stack([M0, M1]), mode="sse", return_linear=True)

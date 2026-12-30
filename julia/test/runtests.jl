@@ -189,11 +189,11 @@ golden = _parse_val(_JsonParser(read(golden_path, String), Ref(1)))
         @test eltype(S) == BigFloat
         @test isapprox(log_sym(S), L; atol=BigFloat("1e-60"))
 
-        # F14: tiny scale matrix in BigFloat
+        # Tiny scale matrix in BigFloat
         At = BigFloat("1e-100") .* BigFloat[2 1 0; 1 2 0; 0 0 2]
         @test isapprox(exp_sym(log_sym(At)), At; rtol=BigFloat("1e-60"))
 
-        # F15: wrong dimensions throw DimensionMismatch
+        # Wrong dimensions throw DimensionMismatch
         @test_throws DimensionMismatch exp_sym(zeros(BigFloat, 2, 2))
     end
 end

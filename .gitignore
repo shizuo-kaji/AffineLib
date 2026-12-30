@@ -47,3 +47,14 @@ xcuserdata/
 *.suo
 *.user
 *.vcxproj.user
+
+# Local research notes and agent files
+/research/
+/.serena/
+**/.codex_work/
+**/AGENTS.md
+**/agents.md
+CLAUDE.md
+GEMINI.md
+**/HANDOFF.md
+desktop.ini

@@ -109,41 +109,41 @@ test("Three.js flat column-major interop and polar methods", () => {
   assertMatClose(p1.R, p2.R, 1e-12, "polar R param==higham");
 });
 
-test("peer-review regressions (F2, F3, F4, F7, F8, F11, F12, F13, F14, F22, F29)", () => {
-  // F2: 2*pi*k perpendicular translation preservation
+test("edge-case and numerical invariant regressions", () => {
+  // 2*pi*k perpendicular translation preservation
   const Tx = al.pad(al.eye(3), [1, 0, 0]);
   const P2pi = al.pad(al.hatSO([0, 0, 2 * Math.PI]), [0, 0, 0], 0);
-  assertMatClose(al.expSE(al.logSEc(Tx, P2pi)), Tx, 1e-12, "F2 logSEc 2pi perp trans");
+  assertMatClose(al.expSE(al.logSEc(Tx, P2pi)), Tx, 1e-12, "logSEc 2pi perp trans");
   const H = [[-1, 0, 0, 0], [0, -1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
-  assertMatClose(al.lerpAff(H, Tx, 1.0, "sse"), Tx, 1e-12, "F2 lerpAff(H, Tx, 1)");
+  assertMatClose(al.lerpAff(H, Tx, 1.0, "sse"), Tx, 1e-12, "lerpAff(H, Tx, 1)");
 
-  // F3: half-turn duality
+  // Half-turn duality
   for (const mode of ["sse", "srl", "frechet_srl", "quat_linear", "linear"]) {
     const bc = al.blendAff([al.eye(4), H], [0.5, 0.5], mode, "col");
     const br = al.blendAff([al.eye(4), al.transpose(H)], [0.5, 0.5], mode, "row");
-    assertMatClose(bc, al.transpose(br), 1e-12, `F3 half-turn duality ${mode}`);
+    assertMatClose(bc, al.transpose(br), 1e-12, `half-turn duality ${mode}`);
   }
 
-  // F7, F8, F14, F22
+  // Extreme eigenvalues, wide expSym, and small-scale polar stability
   const S_ext = [[1e-18, 0, 0], [0, 1, 0], [0, 0, 1]];
-  assertMatClose(al.logSym(S_ext), [[Math.log(1e-18), 0, 0], [0, 0, 0], [0, 0, 0]], 1e-12, "F7 logSym 1e-18");
+  assertMatClose(al.logSym(S_ext), [[Math.log(1e-18), 0, 0], [0, 0, 0], [0, 0, 0]], 1e-12, "logSym 1e-18");
   const E_wide = al.expSym([[-400, 0, 0], [0, -400, 0], [0, 0, 400]]);
-  assert.ok(E_wide[0][0] > 0 && Number.isFinite(E_wide[2][2]), "F8 expSym wide");
+  assert.ok(E_wide[0][0] > 0 && Number.isFinite(E_wide[2][2]), "expSym wide");
   const S_tiny_rot = al.matScale([[1, 0.5, 0], [0.5, 1, 0], [0, 0, 1]], 1e-8);
-  assertMatClose(al.polar(S_tiny_rot, "param", "col").R, al.eye(3), 1e-12, "F14 Jacobi tiny scale");
-  assertMatClose(al.polar(al.matScale(al.eye(3), 1e-11), "higham", "col").R, al.eye(3), 1e-12, "F14 inv3 tiny scale");
+  assertMatClose(al.polar(S_tiny_rot, "param", "col").R, al.eye(3), 1e-12, "Jacobi tiny scale");
+  assertMatClose(al.polar(al.matScale(al.eye(3), 1e-11), "higham", "col").R, al.eye(3), 1e-12, "inv3 tiny scale");
   const S_coal = [[1 - 4.9e-5, 0, 0], [0, 1, 0], [0, 0, 1 + 4.9e-5]];
-  assertMatClose(al.logSym(S_coal), [[Math.log(1 - 4.9e-5), 0, 0], [0, 0, 0], [0, 0, Math.log(1 + 4.9e-5)]], 1e-14, "F22 beta_tay");
+  assertMatClose(al.logSym(S_coal), [[Math.log(1 - 4.9e-5), 0, 0], [0, 0, 0], [0, 0, Math.log(1 + 4.9e-5)]], 1e-14, "beta_tay");
 
-  // F11 & F13
+  // Frechet mean convergence and quaternion sign invariance
   const Rz60 = al.expSO(al.hatSO([0, 0, Math.PI / 3]));
   const S24 = [[24, 0, 0], [0, 1 / 24, 0], [0, 0, 1]];
   const Z24 = al.frechetSym([S24, al.matMul(al.matMul(Rz60, S24), al.transpose(Rz60)), al.matMul(al.matMul(al.transpose(Rz60), S24), Rz60)], [1 / 3, 1 / 3, 1 / 3], 40, true);
-  assertMatClose(Z24, al.eye(3), 1e-11, "F11 frechetSym 2-cycle");
+  assertMatClose(Z24, al.eye(3), 1e-11, "frechetSym 2-cycle");
   const qI = [0, 0, 0, 1], qX = [1, 0, 0, 0];
-  assertVecClose(al.blendQuat([qI, qX, qX], [0.4, 0.3, 0.3]), al.blendQuat([qI, qX, [-1, 0, 0, 0]], [0.4, 0.3, 0.3]), 1e-13, "F13 quat sign inv");
+  assertVecClose(al.blendQuat([qI, qX, qX], [0.4, 0.3, 0.3]), al.blendQuat([qI, qX, [-1, 0, 0, 0]], [0.4, 0.3, 0.3]), 1e-13, "quat sign inv");
 
-  // F29: Vec12 length and mode validation
+  // Vec12 length and mode validation
   assert.throws(() => al.unparametriseAff(Array(11).fill(0), "srl"));
   assert.throws(() => al.parametriseAff(al.eye(4), "frechet_srl"));
 });

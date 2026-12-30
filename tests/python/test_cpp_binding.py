@@ -77,7 +77,7 @@ def test_cpp_binding_parity() -> None:
     Ms_rec = cpp.unparametrise_aff_batch(vs_cpp, "sse", "col")
     np.testing.assert_allclose(Ms_rec, Ms_batch, atol=1e-11)
 
-    # F1, F6, F20: Release-mode validation & exception safety in bindings
+    # Release-mode validation & exception safety in bindings
     with pytest.raises(ValueError):
         cpp.blend_aff([np.eye(4)], [])
     with pytest.raises(ValueError):
